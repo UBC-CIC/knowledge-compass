@@ -973,7 +973,7 @@ export class ApiGatewayStack extends cdk.Stack {
       ],
     });
 
-    new wafv2.CfnWebACLAssociation(
+    const wafAssociation = new wafv2.CfnWebACLAssociation(
       this,
       `${id}-waf-association`,
       {
@@ -981,6 +981,10 @@ export class ApiGatewayStack extends cdk.Stack {
         webAclArn: waf.attrArn,
       }
     );
+    // The hand-built ARN only references the RestApi, so without this the
+    // association can start before the prod stage exists and fail with WAF
+    // NotFound on a fresh deploy. DependsOn only; the ARN is left as it is.
+    wafAssociation.node.addDependency(this.api.deploymentStage);
 
     // WAF logging. The name must start with "aws-waf-logs-". Only BLOCK
     // decisions are kept so normal traffic is not stored, and the

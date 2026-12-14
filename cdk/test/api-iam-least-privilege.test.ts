@@ -763,6 +763,20 @@ describe("Knowledge base async failures", () => {
   });
 });
 
+// A fresh deploy failed with WAF NotFound: the association's hand-built stage ARN
+// did not make CloudFormation wait for the prod stage.
+describe("WAF association ordering", () => {
+  test("the REST API WAF association waits for the prod stage", () => {
+    const stageIds = Object.entries(resources)
+      .filter(([, r]) => r.Type === "AWS::ApiGateway::Stage" && r.Properties.StageName === "prod")
+      .map(([id]) => id);
+    expect(stageIds).toHaveLength(1);
+    const associations = Object.values(resources).filter((r) => r.Type === "AWS::WAFv2::WebACLAssociation");
+    expect(associations).toHaveLength(1);
+    expect(associations[0].DependsOn).toEqual(expect.arrayContaining([stageIds[0]]));
+  });
+});
+
 // Finding A-13: the two Python Lambdas import shared code from one layer, not copies.
 describe("Shared Python layer", () => {
   const sharedLayerId = () => {
