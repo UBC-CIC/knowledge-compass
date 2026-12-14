@@ -18,7 +18,8 @@ ENV PYTHONUNBUFFERED=1 \
 # doesn't fail on CVEs patched after the base image was published.
 # Also purge these source packages' binaries: they carry unpatched CRITICAL/HIGH
 # CVEs and are only used by the WebKit/GStreamer media stack (ffmpeg/libav*,
-# cjson, gst-plugins-bad1.0, fluidsynth, zvbi, openexr). Chromium bundles its
+# cjson, gst-plugins-bad1.0, fluidsynth, zvbi, openexr, libavif: CVE-2025-48174
+# is fixed for noble only in Ubuntu Pro ESM). Chromium bundles its
 # own media codecs, so the crawler doesn't need them; the smoke launch after
 # the browser install below fails the build if Chromium loses a library.
 # The base image deletes Python's PEP 668 EXTERNALLY-MANAGED marker so pip can
@@ -29,7 +30,7 @@ RUN apt-get update \
     && apt-get upgrade -y --no-install-recommends \
     && rm -f /usr/lib/python3*/EXTERNALLY-MANAGED \
     && PURGE="$(dpkg-query -W -f='${Package} ${source:Package}\n' \
-         | awk '$2 ~ /^(ffmpeg|cjson|gst-plugins-bad1\.0|fluidsynth|zvbi|openexr)$/ {print $1}')" \
+         | awk '$2 ~ /^(ffmpeg|cjson|gst-plugins-bad1\.0|fluidsynth|zvbi|openexr|libavif)$/ {print $1}')" \
     && if [ -n "$PURGE" ]; then apt-get purge -y --auto-remove $PURGE; fi \
     && rm -rf /var/lib/apt/lists/*
 
