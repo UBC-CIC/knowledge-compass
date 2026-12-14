@@ -34,7 +34,9 @@ chat_messages.sources; the full dict above stays server-side for the prompt
 and the grounding verifier.
 """
 
+import json
 import logging
+import time
 from typing import Any, Dict, List, Optional
 
 from kc_shared import embeddings, retrieval_core
@@ -47,7 +49,18 @@ logger.setLevel(logging.INFO)
 # Reasonable defaults; callers pass explicit values from config in practice.
 DEFAULT_TOP_K = 7
 DEFAULT_MIN_SCORE = 0.40
-DEFAULT_MIN_RESULTS = 2
+# No backfill below min_score on the chat path. Backfilled sources looked the
+# same to the model as relevant ones, so an off-topic question got unrelated
+# library links, and the "say so when the knowledge base has nothing" rule never
+# applied. With nothing above min_score the prompt says "No specific documents
+# found." Offline tooling can still pass min_results to backfill.
+DEFAULT_MIN_RESULTS = 0
+
+# Library search failures (query embedding or the pgvector query) are soft: the
+# turn continues without sources. This metric makes them visible; the alarm is
+# in cdk/lib/api-stack.ts (LibraryRetrievalFailedAlarm).
+RETRIEVAL_METRIC_NAMESPACE = "KnowledgeCompass/Retrieval"
+RETRIEVAL_FAILED_METRIC = "LibraryRetrievalFailed"
 # The legacy model id. The model actually used is the active embedding space's
 # (see retrieve_from_pgvector); this constant stays for callers that import it.
 EMBED_MODEL_ID = "cohere.embed-english-v3"
@@ -157,6 +170,27 @@ def to_public_source(source: Dict[str, Any]) -> Dict[str, Any]:
     return public
 
 
+def emit_retrieval_failed_metric(stage: str) -> None:
+    """
+    CloudWatch Embedded Metric Format line on stdout, like
+    embedding_space.emit_check_failed_metric (no PutMetricData call). `stage`
+    is "embed" or "query". The empty dimension set publishes the aggregate the
+    alarm uses.
+    """
+    print(json.dumps({
+        "_aws": {
+            "Timestamp": int(time.time() * 1000),
+            "CloudWatchMetrics": [{
+                "Namespace": RETRIEVAL_METRIC_NAMESPACE,
+                "Dimensions": [["Stage"], []],
+                "Metrics": [{"Name": RETRIEVAL_FAILED_METRIC, "Unit": "Count"}],
+            }],
+        },
+        "Stage": stage,
+        RETRIEVAL_FAILED_METRIC: 1,
+    }))
+
+
 def _rollback_quietly(db_connection) -> None:
     """End an aborted transaction so later writes on this connection still work."""
     rollback = getattr(db_connection, "rollback", None)
@@ -188,7 +222,8 @@ def retrieve_from_pgvector(
          ordered by distance (see kc_shared/retrieval_core.py for the SQL).
       3. Filter by min_score, de-duplicate by source, cap at num_results.
       4. If fewer than min_results survive the score filter, backfill with the
-         nearest results regardless of score (so the model always has some context).
+         nearest results regardless of score. The chat default is 0 (no
+         backfill; see DEFAULT_MIN_RESULTS).
 
     `min_score` precedence: the explicit argument, else the space's own
     min_score, else DEFAULT_MIN_SCORE.
@@ -197,7 +232,8 @@ def retrieve_from_pgvector(
     deliberately NOT swallowed: answering from vectors made by a different model
     returns wrong results without any sign of it. Transient embedding or
     database errors during the search itself still return [] so a retrieval
-    hiccup degrades to an ungrounded response rather than a hard failure.
+    hiccup degrades to an ungrounded response rather than a hard failure; they
+    emit the LibraryRetrievalFailed metric.
     """
     space = get_active_space(db_connection, space_id=space_id, region=region)
     if min_score is None:
@@ -207,6 +243,7 @@ def retrieve_from_pgvector(
         embedding = embed_query(query, region, embed_model_id, spec=_space_spec(space, embed_model_id))
     except Exception as e:  # noqa: BLE001 - fail soft like the Bedrock retriever
         logger.error(f"Query embedding failed: {type(e).__name__}")
+        emit_retrieval_failed_metric("embed")
         return []
 
     embedding_str = _vector_literal(embedding)
@@ -219,6 +256,7 @@ def retrieve_from_pgvector(
             rows = retrieval_core.fetch_candidate_rows(cur, space, embedding_str, num_results, min_results)
     except Exception as e:  # noqa: BLE001
         logger.error(f"pgvector retrieval query failed: {type(e).__name__}")
+        emit_retrieval_failed_metric("query")
         # A failed statement aborts the transaction; roll back so chat.py can
         # still save the AI response on this connection.
         _rollback_quietly(db_connection)

@@ -726,6 +726,19 @@ describe("Ingestion task DB access", () => {
 // Finding A-15: lost knowledge base worker invocations raise an alarm. The worker
 // payload carries the invoke token, so no queue or destination stores it.
 describe("Knowledge base async failures", () => {
+  test("library search failures alarm to the ops topic", () => {
+    const alarms = Object.values(resources).filter(
+      (r) => r.Type === "AWS::CloudWatch::Alarm" && r.Properties.MetricName === "LibraryRetrievalFailed"
+    );
+    expect(alarms).toHaveLength(1);
+    const p = alarms[0].Properties;
+    expect(p.Namespace).toBe("KnowledgeCompass/Retrieval");
+    expect(p.Dimensions).toBeUndefined();
+    expect(p.Statistic).toBe("Sum");
+    expect(p.Threshold).toBe(3);
+    expect(p.AlarmActions).toHaveLength(1);
+  });
+
   test("dropped async invocations alarm to the ops topic", () => {
     const alarms = Object.values(resources).filter(
       (r) => r.Type === "AWS::CloudWatch::Alarm" && r.Properties.MetricName === "AsyncEventsDropped"

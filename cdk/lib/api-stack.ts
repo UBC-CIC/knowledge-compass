@@ -1781,6 +1781,25 @@ export class ApiGatewayStack extends cdk.Stack {
       alarmDescription: 'The active embedding space failed its startup/refresh consistency check; chat returns EMBEDDING_SPACE_UNAVAILABLE until it is fixed or rolled back',
     });
 
+    // Library search failures in textGeneration (helpers/retrieval.py: query embedding or the
+    // pgvector query). The turn continues without sources, so families only see an answer with
+    // nothing behind it; this alarm makes the failures visible. Same EMF pattern as above (no
+    // PutMetricData permission, referenced by namespace/name only, no token to lambdaTextGen).
+    // Three in 5 minutes skips a single transient error.
+    new cloudwatch.Alarm(this, 'LibraryRetrievalFailedAlarm', {
+      metric: new cloudwatch.Metric({
+        namespace: 'KnowledgeCompass/Retrieval',
+        metricName: 'LibraryRetrievalFailed',
+        statistic: cloudwatch.Stats.SUM,
+        period: cdk.Duration.minutes(5),
+      }),
+      threshold: 3,
+      evaluationPeriods: 1,
+      comparisonOperator: cloudwatch.ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
+      treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
+      alarmDescription: 'Library search (query embedding or pgvector query) failed 3+ times in 5 minutes; chat answers are being generated without sources',
+    }).addAlarmAction(opsAlarmAction);
+
     // The knowledge-base Lambda's cutover job (helpers/cutover.py) writes this metric the same
     // way (CloudWatch Embedded Metric Format on stdout), so no PutMetricData permission is added
     // to the knowledge-base role. It fires when the golden-set check after a pointer flip fails.

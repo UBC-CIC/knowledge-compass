@@ -70,12 +70,48 @@ def _format_sources_for_verifier(sources: List[Dict[str, Any]], max_chars_per_so
     return "\n\n".join(blocks)
 
 
+# Earlier turns shown to the verifier so a follow-up ("what should I do next?")
+# is judged against what the conversation is about.
+VERIFIER_HISTORY_MESSAGES = 4
+VERIFIER_HISTORY_CHARS_PER_MESSAGE = 800
+
+
+def _format_history_for_verifier(history: Optional[List[Dict[str, Any]]]) -> str:
+    """
+    The last VERIFIER_HISTORY_MESSAGES turns, each cut to
+    VERIFIER_HISTORY_CHARS_PER_MESSAGE. Family and assistant text is data: tags
+    in it are neutralized so it cannot close <earlier_conversation>.
+    """
+    lines = []
+    for msg in (history or [])[-VERIFIER_HISTORY_MESSAGES:]:
+        content = _normalize_ws(str(msg.get("content") or ""))
+        if not content:
+            continue
+        role = "Family" if msg.get("sender") == "user" else "Assistant"
+        lines.append(f"{role}: {_truncate(content, VERIFIER_HISTORY_CHARS_PER_MESSAGE)}")
+    return neutralize_tags("\n".join(lines)) if lines else ""
+
+
 def _build_verifier_prompt(
     query: str,
     answer_text: str,
     sources: List[Dict[str, Any]],
+    history: Optional[List[Dict[str, Any]]] = None,
 ) -> str:
     sources_block = _format_sources_for_verifier(sources)
+    history_text = _format_history_for_verifier(history)
+    history_section = ""
+    if history_text:
+        history_section = f"""
+EARLIER CONVERSATION (context only):
+<earlier_conversation>
+{history_text}
+</earlier_conversation>
+Use the earlier conversation only to understand what the USER QUESTION refers to
+when judging relevancy_score and scope_alignment_score. Do not grade it. Claims in
+the ANSWER still need support from the RETRIEVED SOURCES, even when an earlier
+assistant turn said the same thing.
+"""
 
     prompt = f"""
 You are a strict grounding verifier for a retrieval-augmented inclusive-education guide that helps families in Canada.
@@ -126,7 +162,7 @@ Label guidance:
   answer is somewhat relevant and partially supported, but there are unsupported details or mild scope issues
 - unsupported:
   answer is mostly unsupported, or sources are clearly about the wrong thing, or important claims are not grounded
-
+{history_section}
 USER QUESTION:
 {_truncate(query, 4000)}
 
@@ -150,11 +186,13 @@ def _call_llm_verifier(
     llm_region: str,
     verifier_model_id: str,
     max_tokens: int = 700,
+    history: Optional[List[Dict[str, Any]]] = None,
 ) -> Dict[str, Any]:
     prompt = _build_verifier_prompt(
         query=query,
         answer_text=answer_text,
         sources=sources,
+        history=history,
     )
 
     bedrock = bedrock_runtime(llm_region)
@@ -273,6 +311,7 @@ def assess_response(
     sources: List[Dict[str, Any]],
     llm_region: str,
     verifier_model_id: Optional[str] = None,
+    history: Optional[List[Dict[str, Any]]] = None,
 ) -> Dict[str, Any]:
     """
     LLM-only intervention scorer.
@@ -284,6 +323,8 @@ def assess_response(
     - llm_region: AWS region for runtime
     - verifier_model_id: model used for the verifier call; defaults to
       config.HAIKU_ARN (/KC/LLM/HaikuArn), like every other generation call
+    - history: earlier turns (chat_messages rows: sender, content), context
+      for judging follow-up questions; the latest message is `query`
 
     Returns:
     {
@@ -324,6 +365,7 @@ def assess_response(
         sources=sources,
         llm_region=llm_region,
         verifier_model_id=verifier_model_id or config.HAIKU_ARN,
+        history=history,
     )
 
     data = verifier_result["data"]

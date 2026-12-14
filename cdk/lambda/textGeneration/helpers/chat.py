@@ -13,7 +13,9 @@ from helpers.guideline_prompt import build_guideline_prompt, format_sections, pa
 from helpers.journey_guides import document_ids_for_turn, fetch_journey_coverage, outlines_for
 from helpers.journeys import apply_document_coverage
 from helpers.logic import get_current_prompt
-from helpers.routing import DETECTIVE, RoutingState, decide_phase, route_turn, touched_keys
+from helpers.routing import (
+    DETECTIVE, RoutingState, decide_phase, fallback_search_query, route_turn, touched_keys,
+)
 from helpers.bedrock import format_context_for_prompt
 from helpers.prompt_data import data_block_note
 from helpers.embedding_space import EmbeddingSpaceError
@@ -281,7 +283,7 @@ def _prepare_conversation(
         model_id=config.HAIKU_ARN,
         catalog=config.JOURNEY_CATALOG,
     )
-    search_query = route.search_query if route else query
+    search_query = route.search_query if route else fallback_search_query(query, raw_history)
 
     phase = decide_phase(
         route=route,
@@ -346,6 +348,8 @@ def _prepare_conversation(
         "phase": phase,
         "route": route,
         "state": routing_state,
+        # Earlier turns, for the grounding check on follow-up questions.
+        "history": raw_history,
         "has_guides": bool(sections),
         "guide_count": len(sections),
         "previous_section": previous_section,
@@ -446,7 +450,7 @@ def _prepare_guideline_conversation(
             bedrock_messages.append({"role": role, "content": [{"text": msg["content"]}]})
     bedrock_messages.append({"role": "user", "content": [{"text": query}]})
 
-    routing_ctx = {"mode": "guideline", "previous_section": previous_section}
+    routing_ctx = {"mode": "guideline", "previous_section": previous_section, "history": raw_history}
     # One combined list: guide sections [1..n], then resources [n+1..], the
     # same numbering the prompt uses for <cited_indices>.
     sources = list(sections) + list(resources)
@@ -934,6 +938,7 @@ def get_response(
                 sources=used_sources,
                 llm_region=llm_region,
                 verifier_model_id=config.HAIKU_ARN,
+                history=routing_ctx.get("history"),
             )
             warning_text = intervention_result.get("warning_text")
         except Exception as e:

@@ -24,6 +24,7 @@ from dataclasses import dataclass, replace
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 from helpers.bedrock_clients import bedrock_runtime
+from helpers.guardrail import BLOCKED_INPUT_PLACEHOLDER
 from helpers.journeys import (
     DEFAULT_CATALOG,
     JOURNEY_BOTH,
@@ -65,6 +66,9 @@ MAX_SEARCH_QUERY_CHARS = 300
 MAX_INFO_NEEDED_CHARS = 200
 HISTORY_MESSAGES_FOR_ROUTER = 10
 MAX_PREVIOUS_STATE_CHARS = 1500
+# Router-failure retrieval query (fallback_search_query).
+FALLBACK_QUERY_USER_MESSAGES = 2
+FALLBACK_QUERY_MAX_CHARS = 1500
 
 DEFAULT_ROUTER_MODEL_ID = "us.anthropic.claude-haiku-5-5"
 ROUTER_TOOL_NAME = "route_turn"
@@ -494,6 +498,34 @@ def _build_router_message(
 {raw_query}
 </latest_user_message>
 """.strip()
+
+
+def fallback_search_query(raw_query: str, chat_history: List[Dict[str, Any]]) -> str:
+    """
+    Retrieval query when the router fails. A follow-up such as "what about the
+    second one?" means nothing on its own, so the family's previous
+    FALLBACK_QUERY_USER_MESSAGES messages are added after the latest one. The
+    latest message comes first so embedding-length truncation (which keeps the
+    start) never drops it. Messages the input guardrail blocked are skipped.
+    """
+    query = (raw_query or "").strip()
+    earlier = [
+        (msg.get("content") or "").strip()
+        for msg in chat_history or []
+        if msg.get("sender") == "user"
+        and (msg.get("content") or "").strip()
+        and msg.get("content") != BLOCKED_INPUT_PLACEHOLDER
+    ]
+    parts = [query] if query else []
+    for text in reversed(earlier[-FALLBACK_QUERY_USER_MESSAGES:]):
+        parts.append(text)
+    combined = "\n\n".join(parts)
+    if len(combined) <= FALLBACK_QUERY_MAX_CHARS:
+        return combined
+    # Keep the latest message whole when it fits; trim the earlier context.
+    if len(query) >= FALLBACK_QUERY_MAX_CHARS:
+        return query
+    return combined[:FALLBACK_QUERY_MAX_CHARS].rstrip()
 
 
 def route_turn(
