@@ -15,12 +15,12 @@ function synth() {
   const code = lambda.Code.fromInline("exports.handler = async () => {};");
   new lambda.Function(stack, "Plain", {
     functionName: "kc-plain",
-    runtime: lambda.Runtime.NODEJS_22_X,
+    runtime: lambda.Runtime.NODEJS_24_X,
     handler: "index.handler",
     code,
   });
   new lambda.Function(stack, "OwnGroup", {
-    runtime: lambda.Runtime.NODEJS_22_X,
+    runtime: lambda.Runtime.NODEJS_24_X,
     handler: "index.handler",
     code,
     logGroup: new logs.LogGroup(stack, "OwnGroupLogs", { retention: logs.RetentionDays.ONE_WEEK }),

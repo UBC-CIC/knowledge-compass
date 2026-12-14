@@ -213,13 +213,13 @@ async function sendResponse(
   console.log("Response body:", responseBody);
 
   const https = require("https");
-  const url = require("url");
 
-  const parsedUrl = url.parse(event.ResponseURL);
+  // WHATWG URL: url.parse() is runtime-deprecated (DEP0169) on Node.js 24.
+  const parsedUrl = new URL(event.ResponseURL);
   const options = {
     hostname: parsedUrl.hostname,
     port: 443,
-    path: parsedUrl.path,
+    path: `${parsedUrl.pathname}${parsedUrl.search}`,
     method: "PUT",
     headers: {
       "content-type": "",

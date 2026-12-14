@@ -85,7 +85,7 @@ The REST API is a `SpecRestApi` built from `cdk/OpenAPI_Swagger_Definition.yaml`
 ```typescript
 // cdk/lib/api-stack.ts
 const myFunction = new lambda.Function(this, `${id}-myFunction`, {
-  runtime: lambda.Runtime.NODEJS_22_X,
+  runtime: lambda.Runtime.NODEJS_24_X,
   code: lambda.Code.fromAsset("lambda"),
   handler: "handlers/myHandler.handler",
   // vpc, environment, layers, role: copy from lambdaAdminFunction

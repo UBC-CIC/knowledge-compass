@@ -111,7 +111,7 @@ The following architecture diagram illustrates the various AWS components utiliz
 
 ### Backend
 
-- **AWS Lambda** (Python 3.12 and Node.js 22)
+- **AWS Lambda** (Python 3.12 and Node.js 24)
 - **Amazon Bedrock**: Claude Haiku 5.5 for generation; Amazon Titan Text Embeddings V2 for embeddings
 - **PostgreSQL 16** on RDS with **pgvector** for relational data, vector storage and similarity search
 - **Amazon S3** for uploaded documents and transcription outputs

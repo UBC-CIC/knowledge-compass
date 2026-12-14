@@ -375,7 +375,7 @@ export class ApiGatewayStack extends cdk.Stack {
      */
     const jwt = new lambda.LayerVersion(this, "aws-jwt-verify", {
       code: lambda.Code.fromAsset("./layers/aws-jwt-verify.zip"),
-      compatibleRuntimes: [lambda.Runtime.NODEJS_22_X],
+      compatibleRuntimes: [lambda.Runtime.NODEJS_24_X],
       description: "Contains the aws-jwt-verify library for JS",
     });
 
@@ -385,7 +385,7 @@ export class ApiGatewayStack extends cdk.Stack {
      */
     const postgres = new lambda.LayerVersion(this, "postgres", {
       code: lambda.Code.fromAsset("./layers/postgres.zip"),
-      compatibleRuntimes: [lambda.Runtime.NODEJS_22_X],
+      compatibleRuntimes: [lambda.Runtime.NODEJS_24_X],
       description: "Contains the postgres library for JS",
     });
 
@@ -778,7 +778,7 @@ export class ApiGatewayStack extends cdk.Stack {
     // The stage's Variables property is left unset so a later API deploy does
     // not clear that pin.
     const gatewayCorsOriginFn = new lambda.Function(this, `${id}-GatewayCorsOrigin`, {
-      runtime: lambda.Runtime.NODEJS_22_X,
+      runtime: lambda.Runtime.NODEJS_24_X,
       handler: "index.handler",
       code: lambda.Code.fromAsset(path.join(__dirname, "../lambda/gatewayCorsOrigin"), {
         exclude: ["tests", "tests/**"],
@@ -1333,7 +1333,7 @@ export class ApiGatewayStack extends cdk.Stack {
       this,
       `${id}-admin-authorization-api-gateway`,
       {
-        runtime: lambda.Runtime.NODEJS_22_X,
+        runtime: lambda.Runtime.NODEJS_24_X,
         code: lambda.Code.fromAsset("lambda/adminAuthorizerFunction"),
         handler: "adminAuthorizerFunction.handler",
         timeout: Duration.seconds(30),
@@ -1420,7 +1420,7 @@ export class ApiGatewayStack extends cdk.Stack {
       this,
       `${id}-user-authorization-api-gateway`,
       {
-        runtime: lambda.Runtime.NODEJS_22_X,
+        runtime: lambda.Runtime.NODEJS_24_X,
         code: lambda.Code.fromAsset("lambda/authorization"),
         handler: "userAuthorizerFunction.handler",
         timeout: Duration.seconds(30),
@@ -1465,7 +1465,7 @@ export class ApiGatewayStack extends cdk.Stack {
     const allowedEmailDomainsParamName = "/KC/AllowedEmailDomains";
 
     const preSignupLambda = new lambda.Function(this, `preSignupLambda`, {
-      runtime: lambda.Runtime.NODEJS_22_X,
+      runtime: lambda.Runtime.NODEJS_24_X,
       code: lambda.Code.fromAsset("lambda/authorization"),
       handler: "preSignUp.handler",
       timeout: Duration.seconds(30),
@@ -1517,7 +1517,7 @@ export class ApiGatewayStack extends cdk.Stack {
       this,
       `${id}-addAdminOnSignUp`,
       {
-        runtime: lambda.Runtime.NODEJS_22_X,
+        runtime: lambda.Runtime.NODEJS_24_X,
         code: lambda.Code.fromAsset("lambda/authorization"),
         handler: "addAdminOnSignUp.handler",
         timeout: Duration.seconds(30),
@@ -2179,7 +2179,7 @@ export class ApiGatewayStack extends cdk.Stack {
     // userFunctionRole reads db.secretPathUser (granted where the role is created).
 
     const lambdaUserFunction = new lambda.Function(this, `${id}-userFunction`, {
-      runtime: lambda.Runtime.NODEJS_22_X,
+      runtime: lambda.Runtime.NODEJS_24_X,
       code: lambda.Code.fromAsset("lambda"),
       handler: "handlers/userHandler.handler",
       timeout: Duration.seconds(30),
@@ -2237,7 +2237,7 @@ export class ApiGatewayStack extends cdk.Stack {
     });
 
     const lambdaSystemMessagesFunction = new lambda.Function(this, `${id}-systemMessagesFunction`, {
-      runtime: lambda.Runtime.NODEJS_22_X,
+      runtime: lambda.Runtime.NODEJS_24_X,
       code: lambda.Code.fromAsset("lambda"),
       handler: "handlers/systemMessagesHandler.handler",
       timeout: Duration.seconds(30),
@@ -2283,7 +2283,7 @@ export class ApiGatewayStack extends cdk.Stack {
       this,
       `${id}-chatSessionFunction`,
       {
-        runtime: lambda.Runtime.NODEJS_22_X,
+        runtime: lambda.Runtime.NODEJS_24_X,
         code: lambda.Code.fromAsset("lambda"),
         handler: "handlers/chatSessionHandler.handler",
         timeout: Duration.seconds(30),
@@ -2342,7 +2342,7 @@ export class ApiGatewayStack extends cdk.Stack {
     db.secretPathUser.grantRead(retentionRole);
     const retentionFunction = new lambda.Function(this, `${id}-retentionFunction`, {
       functionName: `${id}-retentionFunction`,
-      runtime: lambda.Runtime.NODEJS_22_X,
+      runtime: lambda.Runtime.NODEJS_24_X,
       code: lambda.Code.fromAsset("lambda"),
       handler: "handlers/retentionHandler.handler",
       timeout: Duration.minutes(5),
@@ -2377,7 +2377,7 @@ export class ApiGatewayStack extends cdk.Stack {
       this,
       `${id}-adminFunction`,
       {
-        runtime: lambda.Runtime.NODEJS_22_X,
+        runtime: lambda.Runtime.NODEJS_24_X,
         code: lambda.Code.fromAsset("lambda"),
         handler: "handlers/adminHandler.handler",
         timeout: Duration.seconds(30),
@@ -2473,7 +2473,7 @@ export class ApiGatewayStack extends cdk.Stack {
       this,
       `${id}-adminProvisioningFunction`,
       {
-        runtime: lambda.Runtime.NODEJS_22_X,
+        runtime: lambda.Runtime.NODEJS_24_X,
         code: lambda.Code.fromAsset("lambda"),
         handler: "handlers/adminProvisioningHandler.handler",
         timeout: Duration.seconds(30),
@@ -2560,7 +2560,7 @@ export class ApiGatewayStack extends cdk.Stack {
     // Connect Lambda
     const connectFunction = new lambda.Function(this, `${id}-ConnectFunction`, {
       functionName: `${id}-ConnectFunction`,
-      runtime: lambda.Runtime.NODEJS_22_X,
+      runtime: lambda.Runtime.NODEJS_24_X,
       handler: "connect.handler",
       code: lambda.Code.fromAsset("lambda/websocket"),
       timeout: cdk.Duration.seconds(30),
@@ -2598,7 +2598,7 @@ export class ApiGatewayStack extends cdk.Stack {
       `${id}-DisconnectFunction`,
       {
         functionName: `${id}-DisconnectFunction`,
-        runtime: lambda.Runtime.NODEJS_22_X,
+        runtime: lambda.Runtime.NODEJS_24_X,
         handler: "disconnect.handler",
         code: lambda.Code.fromAsset("lambda/websocket"),
         timeout: cdk.Duration.seconds(30),
@@ -2612,7 +2612,7 @@ export class ApiGatewayStack extends cdk.Stack {
     // frame can be truncated to system_settings.max_characters_per_user_message
     // (websocket/messageLimit.js) instead of a hard-coded length.
     const defaultFunction = new lambda.Function(this, `${id}-DefaultFunction`, {
-      runtime: lambda.Runtime.NODEJS_22_X,
+      runtime: lambda.Runtime.NODEJS_24_X,
       handler: "default.handler",
       code: lambda.Code.fromAsset("lambda/websocket"),
       timeout: cdk.Duration.seconds(30),

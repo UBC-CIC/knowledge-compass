@@ -239,7 +239,7 @@ export class IngestionStack extends Stack {
     }));
 
     const imageWaiterFn = new lambda.Function(this, `${id}-EcrImageWaiterFn`, {
-      runtime: lambda.Runtime.NODEJS_22_X,
+      runtime: lambda.Runtime.NODEJS_24_X,
       handler: "index.handler",
       role: imageWaiterRole,
       timeout: Duration.minutes(15),

@@ -368,7 +368,7 @@ export class CICDStack extends cdk.Stack {
         version: "0.2",
         phases: {
           install: {
-            "runtime-versions": { nodejs: "22", python: "3.12" },
+            "runtime-versions": { nodejs: "24", python: "3.12" },
             commands: [
               // boto3 is provided by the Lambda runtime; tests import it but
               // stub every client call.

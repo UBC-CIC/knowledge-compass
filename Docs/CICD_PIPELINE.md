@@ -42,7 +42,7 @@ GitHub push ──► Source ──► Test (UnitTests) ──► Build (Build_c
 
 ### Test stage
 
-The CodeBuild project `<STACK-PREFIX>-CICD-UnitTests` gates the image builds. It runs on the `STANDARD_7_0` image with Node.js 22 and Python 3.12, has a 20-minute timeout, and has no AWS permissions beyond the CodeBuild defaults for logs and artifacts. Tests must therefore be hermetic.
+The CodeBuild project `<STACK-PREFIX>-CICD-UnitTests` gates the image builds. It runs on the `STANDARD_7_0` image with Node.js 24 and Python 3.12, has a 20-minute timeout, and has no AWS permissions beyond the CodeBuild defaults for logs and artifacts. Tests must therefore be hermetic.
 
 It installs a pinned `boto3` (version set in `cdk/lib/cicd-stack.ts`) and runs, from the repository root:
 
