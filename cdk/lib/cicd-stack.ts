@@ -50,6 +50,26 @@ export const ECR_SCAN_ALLOWED_FINDINGS: Record<string, string> = {
     "glibc 2.41-12+deb13u4 (transcriber, python:3.12-slim / Debian 13): no trixie fix; Debian marks it no-dsa (minor). " +
     "Overflow in strfmon/strfmon_l right-justified padding, which no image code calls. " +
     "Accepted 2026-11-19; review by 2027-01-19 or when trixie ships a fixed glibc.",
+  "CVE-2026-78408":
+    "util-linux 2.41.5-0+deb13u1 (transcriber, python:3.12-slim / Debian 13): no trixie fix; Debian marks it no-dsa (minor). " +
+    "nsenter --join-cgroup keeps root's cgroup.procs descriptor open; the image never runs nsenter and runs as non-root appuser. " +
+    "Accepted 2026-12-14; review by 2027-02-14 or when trixie ships a fixed util-linux.",
+  "CVE-2026-78409":
+    "util-linux 2.41.5-0+deb13u1 (transcriber, python:3.12-slim / Debian 13): no trixie fix; Debian marks it no-dsa (minor). " +
+    "mount X-mount.subdir symlink traversal needs an fstab-authorized entry; the image never runs mount. " +
+    "Accepted 2026-12-14; review by 2027-02-14 or when trixie ships a fixed util-linux.",
+  "CVE-2026-78410":
+    "util-linux 2.41.5-0+deb13u1 (transcriber, python:3.12-slim / Debian 13): no trixie fix; Debian marks it no-dsa (minor). " +
+    "SUID mount(8) restricted bind-mount source race needs an fstab entry; the image never runs mount. " +
+    "Accepted 2026-12-14; review by 2027-02-14 or when trixie ships a fixed util-linux.",
+  "CVE-2026-76642":
+    "util-linux 2.41.5-0+deb13u1 (transcriber, python:3.12-slim / Debian 13): no trixie fix; Debian marks it no-dsa (minor). " +
+    "mount runs X-mount.* post-mount hooks after a failed helper; the image never runs mount. " +
+    "Accepted 2026-12-14; review by 2027-02-14 or when trixie ships a fixed util-linux.",
+  "CVE-2026-148636":
+    "perl 5.40.1-6+deb13u1 (transcriber, python:3.12-slim / Debian 13): no trixie fix; Debian marks it no-dsa (minor). " +
+    "Quadratic-time CPAN::Meta::YAML parsing of long whitespace runs; no image code runs Perl or parses YAML with it. " +
+    "Accepted 2026-12-14; review by 2027-02-14 or when trixie ships a fixed perl.",
 };
 
 // The space-separated SCAN_ALLOWED_FINDINGS value for the gate. Names are

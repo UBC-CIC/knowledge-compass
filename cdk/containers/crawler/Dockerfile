@@ -21,8 +21,13 @@ ENV PYTHONUNBUFFERED=1 \
 # cjson, gst-plugins-bad1.0, fluidsynth, zvbi, openexr). Chromium bundles its
 # own media codecs, so the crawler doesn't need them; the smoke launch after
 # the browser install below fails the build if Chromium loses a library.
+# The base image deletes Python's PEP 668 EXTERNALLY-MANAGED marker so pip can
+# install into the system Python, but an upgraded python3.12 / libpython3.12-stdlib
+# package restores it and pip then refuses to install. Delete it again, as the
+# upstream Playwright image does.
 RUN apt-get update \
     && apt-get upgrade -y --no-install-recommends \
+    && rm -f /usr/lib/python3*/EXTERNALLY-MANAGED \
     && PURGE="$(dpkg-query -W -f='${Package} ${source:Package}\n' \
          | awk '$2 ~ /^(ffmpeg|cjson|gst-plugins-bad1\.0|fluidsynth|zvbi|openexr)$/ {print $1}')" \
     && if [ -n "$PURGE" ]; then apt-get purge -y --auto-remove $PURGE; fi \
