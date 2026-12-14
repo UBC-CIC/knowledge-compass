@@ -33,9 +33,13 @@ Tools:
 
 - [git](https://git-scm.com/downloads)
 - [AWS CLI](https://aws.amazon.com/cli/) v2
-- [Node.js](https://nodejs.org/en/download) 22 LTS with npm 10+
-- [Python](https://www.python.org/downloads/) 3.12
+- [Node.js](https://nodejs.org/en/download) 24 LTS with npm 10+, matching the Lambda runtime and both CodeBuild pipelines. The frontend's `engines` field still accepts 22.13 or later
+- [Python](https://www.python.org/downloads/) 3.12, only to run the Python unit tests locally
 - AWS CDK CLI: installed by `npm ci` in `cdk/`; run it as `npx cdk`
+
+Docker is not needed. CodeBuild builds the container images, and no Lambda asset uses Docker bundling.
+
+Region: deploy in a Region that can call the `us.anthropic.claude-haiku-5-5` cross-Region inference profile. The text generation grants name the profile's destination Regions in `GENERATION_PROFILE_DESTINATION_REGIONS` (`cdk/lib/api-stack.ts`), which were read from ca-central-1. If you deploy elsewhere, compare that list with `aws bedrock get-inference-profile --inference-profile-identifier us.anthropic.claude-haiku-5-5`, because a missing Region makes chat calls fail.
 
 ### Request Higher Bedrock LLM Invocation Quotas
 
@@ -200,15 +204,18 @@ Deployment takes 15–30 minutes. You will be asked to approve IAM and security 
 
 Add any of these as `--context <flag>=<value>` to the deploy command. For any shared environment, set `alarmEmail` and `lifecycleAlertEmail`; without them, alarms and model lifecycle alerts have no subscriber.
 
+CDK does not remember context values between deploys. Pass the same flags on every later `cdk deploy`; leaving one out undoes what it set. For example, a deploy without `githubBranch` moves both pipelines back to `main`, and a deploy without `enableEval` turns evaluation tags off again.
+
 | Flag | Default | Effect |
 |---|---|---|
-| `githubBranch` | `main` | Adds an Amplify branch (when not `main`), sets the source branch of both the container and frontend pipelines, and sets the origin written to AllowedOrigins (`https://<githubBranch>.<app-id>.amplifyapp.com`). The origin is written only when the Amplify stack is first created; if you change the branch later, add the new origin yourself ([Adding Custom Allowed Origins](#adding-custom-allowed-origins)) |
+| `githubBranch` | `main` | Adds an Amplify branch (when not `main`), sets the source branch of both the container and frontend pipelines, and sets the Amplify URL written to AllowedOrigins (`https://<githubBranch>.<app-id>.amplifyapp.com`). Changing the branch later rewrites AllowedOrigins to the new URL alone, so re-add any custom origins afterwards ([Adding Custom Allowed Origins](#adding-custom-allowed-origins)) |
 | `alarmEmail` | none | Subscribes the address to the operational alarm topic |
 | `lifecycleAlertEmail` / `lifecycleAlertEmailParam` | none | Subscribes to the model lifecycle alert topic. `lifecycleAlertEmailParam` is the name of an SSM String parameter holding the address; `lifecycleAlertEmail` wins if both are set |
 | `monthlyBudgetUsd` | none | Creates a monthly AWS Budget in `<PREFIX>-Cost` with 50/80/100 % alerts to the alarm topic |
+| `cognitoSesFromEmail` | none | A verified Amazon SES identity in the stack Region. Cognito sends admin emails (temporary passwords, verification codes) through SES from this address instead of its built-in sender, which has a low daily quota, and the user pool moves to the Cognito Essentials feature plan. It also allows email codes as an MFA factor, which has no effect while MFA is off in `cdk/lib/api-stack.ts`. While SES is in its sandbox, it delivers only to verified recipients |
 | `enableReservedConcurrency` | `false` | Reserves concurrency for the public Lambdas. The deploy fails unless the account Lambda concurrency quota is at least 350 |
-| `enableEval` | `false` | Adds the `<PREFIX>-Eval` stack ([EVALS.md](./EVALS.md)) |
-| `evalJobRegion` | stack Region | Region for Bedrock evaluation jobs; adds `<PREFIX>-EvalJobs` when it differs from the stack Region |
+| `enableEval` | `false` | Adds the `<PREFIX>-Eval` stack and gives the API its eval signing secret ([EVALS.md](./EVALS.md), [`evals/README.md`](../evals/README.md)) |
+| `evalJobRegion` | stack Region | Region for Bedrock evaluation jobs; adds `<PREFIX>-EvalJobs` when it differs from the stack Region. Bootstrap CDK in that Region too |
 | `evalJudgeModels` | `us.anthropic.claude-opus-4-6-v1` | Comma-separated judge model or inference profile IDs |
 
 #### Stacks Deployed
@@ -222,7 +229,7 @@ The CDK deployment creates the following stacks in dependency order:
 | `<PREFIX>-DBFlow` | Database migration Lambda and schema setup |
 | `<PREFIX>-CICD` | CodePipeline and the ECR repositories for the crawler and transcriber images |
 | `<PREFIX>-Ingestion` | ECS Fargate cluster and task definitions for the crawler and transcriber, the S3 ingest bucket, and the EventBridge relay that reports Transcribe and ECS task results to the knowledge base Lambda |
-| `<PREFIX>-Api` | API Gateway (REST + WebSocket), all Lambda functions, Cognito User Pool, guardrails, and the operational alarm topic |
+| `<PREFIX>-Api` | API Gateway (REST + WebSocket) and its WAF, the API, chat and knowledge base Lambda functions, Cognito User Pool, the Bedrock guardrail, and the operational and model lifecycle alarm topics |
 | `<PREFIX>-Amplify` | AWS Amplify app that hosts the frontend, and the frontend CodePipeline that builds and deploys it |
 | `<PREFIX>-Cost` | Cost Anomaly Detection alerts, plus a monthly budget when `-c monthlyBudgetUsd=<amount>` is set |
 | `<PREFIX>-Eval` | Evaluation harness resources; deployed only with `-c enableEval=true` |
@@ -254,7 +261,7 @@ The repository owner is the SSM parameter `KC-owner-name` (see [Step 2](#step-2-
 1. Sign in to the AWS console with the same account and Region you are deploying to.
 2. In the search bar at the top, type **CodePipeline** and open it.
 3. In the left menu, expand **Settings** and click **Connections**.
-4. Click the connection named `<STACK-PREFIX>-CICD-github-org-conn`. Its status is **Pending**.
+4. Click the connection named `<STACK-PREFIX>-CICD-github-org-conn`. Its status is **Pending**. The stack also creates `<STACK-PREFIX>-CICD-github-conn`, a legacy connection that stays **Pending**. No pipeline uses it; leave it as it is.
 5. Click **Update pending connection**. A GitHub window opens.
 6. Sign in to GitHub if asked. Under **GitHub Apps**, pick the installation for the repository owner: your account for a fork, or the organization. If it is not listed, choose **Install a new app** and install it on that owner, selecting the `knowledge-compass` repository.
 7. Click **Connect**. Back in the AWS console, the status changes to **Available**.
@@ -310,7 +317,9 @@ A new deployment has no content, so the assistant cannot give grounded answers u
 
 ### Adding Custom Allowed Origins
 
-Allowed CORS origins live in the SSM parameter `/<STACK-PREFIX>-Api/API/AllowedOrigins`. The Amplify URL is written on the first deployment. To allow another origin (a custom domain, or `http://localhost:5173` for development), read the current value and write it back with the new origin appended (comma-separated, no trailing slashes):
+Allowed CORS origins live in the SSM parameter `/<STACK-PREFIX>-Api/API/AllowedOrigins`. The Amplify stack writes the Amplify URL when it is created. To allow another origin, read the current value and write it back with the new origin appended (comma-separated, no trailing slashes). Keep the Amplify URL as the first entry.
+
+Only the first entry passes the REST API's preflight. API Gateway answers `OPTIONS` preflight requests and its own error responses with a single origin, held in the `allowedOrigin` stage variable. That variable is set to the Amplify URL, and API deployments copy the list's first entry into it. The Lambda functions accept every origin in the list, but browsers send a preflight before authenticated or JSON requests, and a page on any other origin fails it. Adding a custom domain or `http://localhost:5173` here is therefore not enough on its own to serve the web app from that origin.
 
 ```bash
 aws ssm get-parameter \
@@ -345,7 +354,7 @@ aws ssm put-parameter `
 
 </details>
 
-Later CDK deployments do not overwrite origins you added.
+Later CDK deployments keep the origins you added, unless the Amplify URL changes (a new Amplify app, or a different `githubBranch`). The Amplify stack then replaces the whole list with the new URL, so add your origins again.
 
 ## Troubleshooting
 
@@ -370,7 +379,7 @@ On an existing database, a higher version upgrades it in place on the next deplo
 
 **CORS errors in the browser**
 
-Add the page's origin to `/<STACK-PREFIX>-Api/API/AllowedOrigins` ([Adding Custom Allowed Origins](#adding-custom-allowed-origins)).
+Check that the Amplify URL is the first entry in `/<STACK-PREFIX>-Api/API/AllowedOrigins`. A page on any other origin fails the REST API's preflight even when it is in the list ([Adding Custom Allowed Origins](#adding-custom-allowed-origins)).
 
 **Text generation Lambda fails with a parameter not found error**
 
@@ -413,7 +422,7 @@ Follow these steps in order, and wait for each stack to finish deleting before s
 
 3. **Delete the secrets** in Secrets Manager: `KCSecrets`, any database credentials the stack created, and `github-personal-access-token` if it is left over from a deployment that predates the frontend pipeline.
 
-4. **Delete the SSM parameters:** `KC-owner-name`, `/KC/AllowedEmailDomains`, `/KC/LLM/HaikuArn`, `/<STACK-PREFIX>-Api/API/AllowedOrigins`.
+4. **Delete the SSM parameters:** `KC-owner-name`, `/KC/AllowedEmailDomains`, `/KC/LLM/HaikuArn`, `/<STACK-PREFIX>-Api/API/AllowedOrigins`, and the parameter named by `lifecycleAlertEmailParam` if you created one.
 
 5. **Delete the retained resources.** These survive stack deletion by design:
    - Cognito user pool `<STACK-PREFIX>-Api-UserPool`: turn off its deletion protection, then delete it.
