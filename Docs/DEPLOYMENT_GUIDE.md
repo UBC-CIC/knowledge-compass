@@ -33,13 +33,9 @@ Tools:
 
 - [git](https://git-scm.com/downloads)
 - [AWS CLI](https://aws.amazon.com/cli/) v2
-- [Node.js](https://nodejs.org/en/download) 24 LTS with npm 10+, matching the Lambda runtime and both CodeBuild pipelines. The frontend's `engines` field still accepts 22.13 or later
-- [Python](https://www.python.org/downloads/) 3.12, only to run the Python unit tests locally
+- [Node.js](https://nodejs.org/en/download) 24 LTS with npm 10+
+- [Python](https://www.python.org/downloads/) 3.12
 - AWS CDK CLI: installed by `npm ci` in `cdk/`; run it as `npx cdk`
-
-Docker is not needed. CodeBuild builds the container images, and no Lambda asset uses Docker bundling.
-
-Region: deploy in a Region that can call the `us.anthropic.claude-haiku-5-5` cross-Region inference profile. The text generation grants name the profile's destination Regions in `GENERATION_PROFILE_DESTINATION_REGIONS` (`cdk/lib/api-stack.ts`), which were read from ca-central-1. If you deploy elsewhere, compare that list with `aws bedrock get-inference-profile --inference-profile-identifier us.anthropic.claude-haiku-5-5`, because a missing Region makes chat calls fail.
 
 ### Request Higher Bedrock LLM Invocation Quotas
 
@@ -47,9 +43,7 @@ Before launch, check the Bedrock "requests per minute" and "tokens per minute" q
 
 ## Deployment
 
-No GitHub personal access token is needed. Both pipelines read the repository through one AWS CodeConnections connection that you authorize in [Step 4](#step-4-authorize-the-github-connection-and-build-the-images). If the repository belongs to a GitHub organization, line up an organization owner or repository admin for that step before you deploy (see **Who** in Step 4).
-
-Upgrading a deployment that was created with a GitHub token? Its Amplify app cannot take pipeline deployments and has to be replaced, which changes the site URL. See [Moving an existing deployment off the GitHub token](./CICD_PIPELINE.md#moving-an-existing-deployment-off-the-github-token).
+Both pipelines read the repository through one AWS CodeConnections connection that you authorize in [Step 4](#step-4-authorize-the-github-connection-and-build-the-images). If the repository belongs to a GitHub organization, line up an organization owner or repository admin for that step before you deploy (see **Who** in Step 4).
 
 ### Step 1: Fork & Clone The Repository
 
@@ -204,8 +198,6 @@ Deployment takes 15–30 minutes. You will be asked to approve IAM and security 
 
 Add any of these as `--context <flag>=<value>` to the deploy command. For any shared environment, set `alarmEmail` and `lifecycleAlertEmail`; without them, alarms and model lifecycle alerts have no subscriber.
 
-CDK does not remember context values between deploys. Pass the same flags on every later `cdk deploy`; leaving one out undoes what it set. For example, a deploy without `githubBranch` moves both pipelines back to `main`, and a deploy without `enableEval` turns evaluation tags off again.
-
 | Flag | Default | Effect |
 |---|---|---|
 | `githubBranch` | `main` | Adds an Amplify branch (when not `main`), sets the source branch of both the container and frontend pipelines, and sets the Amplify URL written to AllowedOrigins (`https://<githubBranch>.<app-id>.amplifyapp.com`). Changing the branch later rewrites AllowedOrigins to the new URL alone, so re-add any custom origins afterwards ([Adding Custom Allowed Origins](#adding-custom-allowed-origins)) |
@@ -261,7 +253,7 @@ The repository owner is the SSM parameter `KC-owner-name` (see [Step 2](#step-2-
 1. Sign in to the AWS console with the same account and Region you are deploying to.
 2. In the search bar at the top, type **CodePipeline** and open it.
 3. In the left menu, expand **Settings** and click **Connections**.
-4. Click the connection named `<STACK-PREFIX>-CICD-github-org-conn`. Its status is **Pending**. The stack also creates `<STACK-PREFIX>-CICD-github-conn`, a legacy connection that stays **Pending**. No pipeline uses it; leave it as it is.
+4. Click the connection named `<STACK-PREFIX>-CICD-github-org-conn`. Its status is **Pending**. 
 5. Click **Update pending connection**. A GitHub window opens.
 6. Sign in to GitHub if asked. Under **GitHub Apps**, pick the installation for the repository owner: your account for a fork, or the organization. If it is not listed, choose **Install a new app** and install it on that owner, selecting the `knowledge-compass` repository.
 7. Click **Connect**. Back in the AWS console, the status changes to **Available**.
@@ -317,9 +309,7 @@ A new deployment has no content, so the assistant cannot give grounded answers u
 
 ### Adding Custom Allowed Origins
 
-Allowed CORS origins live in the SSM parameter `/<STACK-PREFIX>-Api/API/AllowedOrigins`. The Amplify stack writes the Amplify URL when it is created. To allow another origin, read the current value and write it back with the new origin appended (comma-separated, no trailing slashes). Keep the Amplify URL as the first entry.
-
-Only the first entry passes the REST API's preflight. API Gateway answers `OPTIONS` preflight requests and its own error responses with a single origin, held in the `allowedOrigin` stage variable. That variable is set to the Amplify URL, and API deployments copy the list's first entry into it. The Lambda functions accept every origin in the list, but browsers send a preflight before authenticated or JSON requests, and a page on any other origin fails it. Adding a custom domain or `http://localhost:5173` here is therefore not enough on its own to serve the web app from that origin.
+Allowed CORS origins live in the SSM parameter `/<STACK-PREFIX>-Api/API/AllowedOrigins`. The Amplify stack writes the Amplify URL when it is created. To allow another origin, read the current value and write it back with the new origin appended (comma-separated, no trailing slashes). 
 
 ```bash
 aws ssm get-parameter \
@@ -354,7 +344,7 @@ aws ssm put-parameter `
 
 </details>
 
-Later CDK deployments keep the origins you added, unless the Amplify URL changes (a new Amplify app, or a different `githubBranch`). The Amplify stack then replaces the whole list with the new URL, so add your origins again.
+Later CDK deployments do not overwrite origins you added.
 
 ## Troubleshooting
 
