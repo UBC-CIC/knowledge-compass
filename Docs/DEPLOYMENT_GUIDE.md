@@ -370,11 +370,18 @@ The repository owner is the SSM parameter `KC-owner-name` (see [Step 2](#step-2-
 
 1. Sign in to the AWS console with the same account and Region you are deploying to.
 2. In the search bar at the top, type **CodePipeline** and open it.
-3. In the left menu, expand **Settings** and click **Connections**.
-4. Click the connection named `<STACK-PREFIX>-CICD-github-org-conn`. Its status is **Pending**.
-5. Click **Update pending connection**. A GitHub window opens.
-6. Sign in to GitHub if asked. Under **GitHub Apps**, pick the installation for the repository owner: your account for a fork, or the organization. If it is not listed, choose **Install a new app** and install it on that owner, selecting the `knowledge-compass` repository.
-7. Click **Connect**. Back in the AWS console, the status changes to **Available**.
+   ![alt text](image.png)
+3. In the left menu, expand **Settings**, click **Connections**, and click the **Pending** connection named `<STACK-PREFIX>-CICD-github-org-conn`, for example `KC-CICD-github-org-conn`.
+   ![alt text](image-2.png)
+4. Click **Update pending connection**. A GitHub window opens.
+5. Sign in to GitHub if asked. Under **GitHub Apps**, pick the installation for the repository owner: your account for a fork, or the organization. If it is not listed, choose **Install a new app** and install it on that owner, selecting the `knowledge-compass` repository.
+6. Click **Connect**. Back in the AWS console, the status changes to **Available**.
+   ![alt text](image-3.png)
+
+Notes:
+
+- If the Connections list is empty, check the Region selector at the top right. Connections belong to one Region, so they only appear in the Region you are deploying to.
+- If a second **Pending** connection, `<STACK-PREFIX>-CICD-github-conn`, is also listed. No pipeline uses it; leave it as it is.
 
 If the connection stays **Pending**, or GitHub shows an error such as "Owner with access to installation must create connection", the GitHub account you used lacks the rights in the table above. Both pipelines fail at their Source stage with "No Branch [main] found" until the connection is **Available** with access to the repository.
 
