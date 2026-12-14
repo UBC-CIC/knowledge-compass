@@ -134,7 +134,7 @@ Administrators can upload files to add information to the assistant's knowledge 
 
 ![Upload files dialog](media/user-guide/admin-upload-files.png)
 
-![Upload progress](media/user-guide/admin-upload-progress.png)
+<img width="471" height="392" alt="image" src="https://github.com/user-attachments/assets/7856c96b-0386-48c9-8862-231e4b5861aa" />
 
 Once a file has been uploaded, the system will automatically process and index the file. Administrators can identify when an upload has finished by a completion notification or the processing status in datasources.
 
