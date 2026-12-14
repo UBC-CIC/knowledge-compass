@@ -136,6 +136,8 @@ Administrators can upload files to add information to the assistant's knowledge 
 
 <img width="471" height="392" alt="image" src="https://github.com/user-attachments/assets/7856c96b-0386-48c9-8862-231e4b5861aa" />
 
+(CSV from office or drive are already in this format)
+
 Once a file has been uploaded, the system will automatically process and index the file. Administrators can identify when an upload has finished by a completion notification or the processing status in datasources.
 
 Multiple files can be uploaded simultaneously or individually, allowing administrators to add several resources to the knowledge base. The table under “data sources” shows each item’s status. 
