@@ -9,13 +9,13 @@
 #
 #   uv pip compile cdk/lambda/knowledgeBase/requirements.in \
 #     -o cdk/lambda/knowledgeBase/requirements.txt --generate-hashes \
-#     --python-version 3.12 --python-platform x86_64-manylinux2014
+#     --python-version 3.15 --python-platform x86_64-manylinux_2_28
 #
 # then re-vendor (works on any OS — these are precompiled wheels, nothing is
 # locally compiled):
 #
-#   pip install --platform manylinux2014_x86_64 --implementation cp \
-#     --python-version 3.12 --abi cp312 --only-binary=:all: --no-compile \
+#   pip install --platform manylinux_2_28_x86_64 --implementation cp \
+#     --python-version 3.15 --abi cp315 --only-binary=:all: --no-compile \
 #     --no-deps --require-hashes --target cdk/lambda/knowledgeBase \
 #     -r cdk/lambda/knowledgeBase/requirements.txt
 #

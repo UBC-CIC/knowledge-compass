@@ -6,7 +6,7 @@
 #   docker build -f transcriber/Dockerfile -t kc-transcriber cdk/containers
 #
 # Lightweight: no browser needed (unlike the crawler). Only psycopg2 + boto3.
-FROM python:3.12-slim
+FROM python:3.15-slim
 
 ENV PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1

@@ -1,4 +1,4 @@
-﻿# Knowledge Compass
+# Knowledge Compass
 Knowledge Compass is a conversational assistant that uses Large Language Models (LLMs) and Retrieval-Augmented Generation (RAG) to answer questions from a curated knowledge base. The current deployment helps families find their way through Inclusion Canada's inclusive-education guidance: it asks about their situation, then suggests next steps grounded in the documents, websites and videos an administrator has added. Administrators manage the knowledge base, prompts, settings and analytics from an admin dashboard.
 
 ## Table of Contents
@@ -111,7 +111,7 @@ The following architecture diagram illustrates the various AWS components utiliz
 
 ### Backend
 
-- **AWS Lambda** (Python 3.12 and Node.js 24)
+- **AWS Lambda** (Python 3.15 and Node.js 24)
 - **Amazon Bedrock**: Claude Haiku 5.5 for generation; Amazon Titan Text Embeddings V2 for embeddings
 - **PostgreSQL 16** on RDS with **pgvector** for relational data, vector storage and similarity search
 - **Amazon S3** for uploaded documents and transcription outputs

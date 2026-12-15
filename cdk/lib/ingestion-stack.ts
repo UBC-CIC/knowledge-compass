@@ -307,7 +307,7 @@ export class IngestionStack extends Stack {
     // match the WorkerInvokeSecret in api-stack.ts (`${id}-KC-WorkerInvokeSecret`).
     const workerInvokeSecretName = `${props.stackPrefix}-Api-KC-WorkerInvokeSecret`;
     const transcribeRelay = new lambda.Function(this, "transcribeRelay", {
-      runtime: lambda.Runtime.PYTHON_3_12,
+      runtime: lambda.Runtime.PYTHON_3_15,
       handler: "index.handler",
       code: lambda.Code.fromAsset("lambda/transcribeRelay"),
       timeout: Duration.seconds(30),

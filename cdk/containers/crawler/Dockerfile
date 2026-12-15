@@ -5,33 +5,20 @@
 #
 #   docker build -f crawler/Dockerfile -t kc-crawler cdk/containers
 #
-# Uses the official Playwright Python image, which ships a matching Chromium +
-# system dependencies (avoids the 250MB Lambda limit; see crawler/README.md).
-# Pin the Playwright image tag to the version compatible with the installed
-# playwright package (keep in sync with playwright== in requirements.in).
-FROM mcr.microsoft.com/playwright/python:v1.63.0-noble
+# Python 3.15 on Debian 13 with Chromium installed by the pinned playwright
+# package (avoids the 250MB Lambda limit; see crawler/README.md). The official
+# Playwright image only ships Ubuntu's system Python 3.12, so the browser and its
+# system libraries are installed here instead.
+FROM python:3.15-slim
 
 ENV PYTHONUNBUFFERED=1 \
-    PIP_NO_CACHE_DIR=1
+    PIP_NO_CACHE_DIR=1 \
+    PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
 
-# Pull current Ubuntu security fixes so the ECR scan gate (blocks on CRITICAL)
-# doesn't fail on CVEs patched after the base image was published.
-# Also purge these source packages' binaries: they carry unpatched CRITICAL/HIGH
-# CVEs and are only used by the WebKit/GStreamer media stack (ffmpeg/libav*,
-# cjson, gst-plugins-bad1.0, fluidsynth, zvbi, openexr, libavif: CVE-2025-48174
-# is fixed for noble only in Ubuntu Pro ESM). Chromium bundles its
-# own media codecs, so the crawler doesn't need them; the smoke launch after
-# the browser install below fails the build if Chromium loses a library.
-# The base image deletes Python's PEP 668 EXTERNALLY-MANAGED marker so pip can
-# install into the system Python, but an upgraded python3.12 / libpython3.12-stdlib
-# package restores it and pip then refuses to install. Delete it again, as the
-# upstream Playwright image does.
+# Pull current Debian security fixes so the ECR scan gate (blocks on
+# CRITICAL/HIGH) doesn't fail on CVEs patched after the base image was published.
 RUN apt-get update \
     && apt-get upgrade -y --no-install-recommends \
-    && rm -f /usr/lib/python3*/EXTERNALLY-MANAGED \
-    && PURGE="$(dpkg-query -W -f='${Package} ${source:Package}\n' \
-         | awk '$2 ~ /^(ffmpeg|cjson|gst-plugins-bad1\.0|fluidsynth|zvbi|openexr|libavif)$/ {print $1}')" \
-    && if [ -n "$PURGE" ]; then apt-get purge -y --auto-remove $PURGE; fi \
     && rm -rf /var/lib/apt/lists/*
 
 # Crawlee defaults to ./storage (i.e. /app/storage), which the non-root pwuser
@@ -58,9 +45,17 @@ WORKDIR /app
 COPY crawler/requirements.txt ./requirements.txt
 RUN pip install --no-cache-dir --require-hashes -r requirements.txt
 
-# Chromium is preinstalled in the base image; ensure the browser matching the
-# pinned playwright package is present (no-op if already installed).
-RUN python -m playwright install chromium \
+# Install the headless Chromium shell matching the pinned playwright package
+# plus only Chromium's system libraries (no WebKit/Firefox media stack such as
+# ffmpeg or GStreamer). The crawler never runs a headed browser, so the X server
+# that --with-deps adds for headed mode (xvfb, xserver-common, xfonts) is purged
+# again: it carries unfixed HIGH CVEs on Debian 13. Browsers go to the shared
+# PLAYWRIGHT_BROWSERS_PATH so the non-root user can run them. The smoke launch
+# fails the build if a library Chromium needs is missing.
+RUN python -m playwright install --with-deps --only-shell chromium \
+    && apt-get purge -y --auto-remove xvfb xserver-common xfonts-utils x11-xkb-utils \
+    && rm -rf /var/lib/apt/lists/* \
+    && chmod -R a+rX /ms-playwright \
     && python -c "from playwright.sync_api import sync_playwright as p; pw = p().start(); b = pw.chromium.launch(); b.new_page().set_content('<p>ok</p>'); b.close(); pw.stop()"
 
 # DB_HOST is the RDS Proxy endpoint, not the RDS instance directly. RDS Proxy
@@ -72,7 +67,8 @@ ENV DB_SSL_ROOT_CERT=/etc/ssl/certs/ca-certificates.crt
 COPY common/ ./common/
 COPY crawler/crawler.py ./crawler.py
 
-# Non-root for defense in depth (base image provides the 'pwuser' account).
+# Non-root for defense in depth. Chromium needs a writable home directory.
+RUN useradd --create-home pwuser
 USER pwuser
 
 # The proxy Lambda supplies work via env vars: JOB_ID, SEED_URL, MAX_PAGES,

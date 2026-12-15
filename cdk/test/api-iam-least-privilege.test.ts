@@ -793,9 +793,9 @@ describe("Shared Python layer", () => {
 
   test("the layer targets the Python runtime the functions use", () => {
     const layer = resources[sharedLayerId()].Properties;
-    expect(layer.CompatibleRuntimes).toEqual(["python3.12"]);
+    expect(layer.CompatibleRuntimes).toEqual(["python3.15"]);
     for (const fnId of ["lambdaTextGen", "lambdaKnowledgeBase"]) {
-      expect(resources[fnId].Properties.Runtime).toBe("python3.12");
+      expect(resources[fnId].Properties.Runtime).toBe("python3.15");
     }
   });
 });

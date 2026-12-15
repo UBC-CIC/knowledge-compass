@@ -38,7 +38,7 @@ Tools:
 - [git](https://git-scm.com/downloads)
 - [AWS CLI](https://aws.amazon.com/cli/) v2
 - [Node.js](https://nodejs.org/en/download) 24 LTS with npm 10+
-- [Python](https://www.python.org/downloads/) 3.12
+- [Python](https://www.python.org/downloads/) 3.15
 - AWS CDK CLI: installed by `npm ci` in `cdk/`; run it as `npx cdk`
 
 ### Configure AWS CLI Access with SSO

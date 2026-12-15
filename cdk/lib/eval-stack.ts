@@ -170,7 +170,7 @@ export class EvalStack extends cdk.Stack {
     // Never on deploy, so a rotation cannot run before the two-key verifier is live.
     this.signingSecret.addRotationSchedule("SigningSecretRotation", {
       rotationLambda: new lambda.Function(this, "SigningSecretRotationFunction", {
-        runtime: lambda.Runtime.PYTHON_3_12,
+        runtime: lambda.Runtime.PYTHON_3_15,
         handler: "index.handler",
         code: lambda.Code.fromAsset("lambda/appSecretRotation"),
         timeout: Duration.seconds(30),
