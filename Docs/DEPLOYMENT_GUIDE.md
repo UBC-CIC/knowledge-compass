@@ -370,13 +370,13 @@ The repository owner is the SSM parameter `KC-owner-name` (see [Step 2](#step-2-
 
 1. Sign in to the AWS console with the same account and Region you are deploying to.
 2. In the search bar at the top, type **CodePipeline** and open it.
-   ![alt text](image.png)
+   ![CodePipeline in the AWS console search bar](media/image.png)
 3. In the left menu, expand **Settings**, click **Connections**, and click the **Pending** connection named `<STACK-PREFIX>-CICD-github-org-conn`, for example `KC-CICD-github-org-conn`.
-   ![alt text](image-2.png)
+   ![Pending GitHub connection under Settings > Connections](media/image-2.png)
 4. Click **Update pending connection**. A GitHub window opens.
 5. Sign in to GitHub if asked. Under **GitHub Apps**, pick the installation for the repository owner: your account for a fork, or the organization. If it is not listed, choose **Install a new app** and install it on that owner, selecting the `knowledge-compass` repository.
 6. Click **Connect**. Back in the AWS console, the status changes to **Available**.
-   ![alt text](image-3.png)
+   ![GitHub connection with status Available](media/image-3.png)
 
 Notes:
 
