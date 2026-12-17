@@ -9,7 +9,7 @@
 ## What It Does
 
 `transcrbe.py` is a transcript ingestor that:
-1. Reads `results.audio_segments` from an **AWS Transcribe job output JSON** (produced from a video file)
+1. Reads `results.audio_segments` from an **Amazon Transcribe job output JSON** (produced from a video file)
 2. Converts float-second timestamps to `HH:MM:SS.mmm` format
 3. Chunks segments by word count or **semantic similarity** (topic boundary detection)
 4. Embeds each chunk through Amazon Bedrock with the model of the **active embedding space** (read from the database)
@@ -19,7 +19,7 @@
 
 ## Input Format
 
-The input is the **full JSON output** from an AWS Transcribe job — **not** a raw audio or VTT file. Amazon Transcribe handles the video-to-text conversion and produces a structured JSON with sentence-level segments.
+The input is the **full JSON output** from an Amazon Transcribe job — **not** a raw audio or VTT file. Amazon Transcribe handles the video-to-text conversion and produces a structured JSON with sentence-level segments.
 
 Key field used: `results.audio_segments` — an array of sentence-level segments, each with:
 ```json

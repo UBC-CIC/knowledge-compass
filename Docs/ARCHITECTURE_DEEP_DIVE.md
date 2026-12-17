@@ -4,6 +4,8 @@
 
 ![Architecture Diagram](./media/architecture-diagram.png)
 
+The diagram source is [`media/architecture-diagram.drawio`](./media/architecture-diagram.drawio). Edit it in [draw.io](https://app.diagrams.net/), then export it over `media/architecture-diagram.png`.
+
 1. Users reach the React frontend hosted on AWS Amplify (served through Amazon CloudFront). The REST API sits behind AWS WAF; AWS Shield Standard covers both.
 
 2. Administrators sign in with Amazon Cognito; only members of the `admin` group reach the admin dashboard and admin APIs. Public users have no account: the browser creates an anonymous user (`POST /user`), keeps a 30-day credential, and exchanges it at `GET /user/publicToken` for 15-minute access tokens bound to that user.
