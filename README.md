@@ -19,6 +19,8 @@ The following architecture diagram illustrates the various AWS components utiliz
 
 ![Architecture Diagram](Docs/media/architecture-diagram.png)
 
+The editable source is [`Docs/media/architecture-diagram.drawio`](Docs/media/architecture-diagram.drawio). Open it in [draw.io](https://app.diagrams.net/), and after editing, export it to `architecture-diagram.png` so this image stays in sync.
+
 ## Directories
 
 ```
@@ -119,7 +121,7 @@ The following architecture diagram illustrates the various AWS components utiliz
 - **Amazon Transcribe** and **Amazon Textract** for video transcripts and scanned PDFs
 - **Amazon Bedrock Guardrails** on user input and model output
 - **API Gateway** (REST and WebSocket) for APIs
-- **AWS Cognito** for authentication and authorization
+- **Amazon Cognito** for authentication and authorization
 
 ### Infrastructure
 
@@ -141,7 +143,7 @@ The following architecture diagram illustrates the various AWS components utiliz
 - **[Deployment Guide](Docs/DEPLOYMENT_GUIDE.md)**: Step-by-step instructions for deploying to AWS
 - **[CI/CD Pipeline](Docs/CICD_PIPELINE.md)**: What the container and frontend pipelines run on each push, the image scan gate, and what still needs a manual `cdk deploy`
 - **[Modification Guide](Docs/MODIFICATION_GUIDE.md)**: Guidelines for customizing and extending the application
-- **[Bedrock Guardrails](Docs/BEDROCK_GUARDRAILS.md)**: Configuration and management of AWS Bedrock guardrails for AI safety
+- **[Bedrock Guardrails](Docs/BEDROCK_GUARDRAILS.md)**: Configuration and management of Amazon Bedrock Guardrails for AI safety
 
 ### Development and Maintenance
 
